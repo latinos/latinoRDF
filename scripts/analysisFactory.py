@@ -719,6 +719,7 @@ class AnalysisFactory:
 
         define_aliases = "//  aliases and functions (in aliases.py order)\n"
 
+        defined_aliases_in_cpp_code = []
 
         for aliasName, (kind, payload) in aliases_ordered.items():
           if kind == 'expr':
@@ -729,6 +730,7 @@ class AnalysisFactory:
             else :
               _payload = payload.replace("'", '\\"')
               define_aliases += f'    varied_df = SafeDefine(varied_df, "{aliasName}", "{_payload}");\n'
+              defined_aliases_in_cpp_code.append(aliasName)
           else:
             alias = payload
 
@@ -759,6 +761,7 @@ class AnalysisFactory:
                   define_aliases += f'    varied_df = SafeRedefine(varied_df, "{aliasName}", "{_expr}");\n'
                 else :
                   define_aliases += f'    varied_df = SafeDefine(varied_df, "{aliasName}", "{_expr}");\n'
+                  defined_aliases_in_cpp_code.append(aliasName)
 
                 continue
 
@@ -779,6 +782,7 @@ class AnalysisFactory:
                   define_aliases += f'\n    varied_df = varied_df.Redefine("{aliasName}", {alias["function"]}, {sintax_variables} );\n\n'
                 else :
                   define_aliases += f'\n    varied_df = varied_df.Define("{aliasName}", {alias["function"]}, {sintax_variables} );\n\n'
+                  defined_aliases_in_cpp_code.append(aliasName)
 
             else:
                 submission_dir = os.getcwd()
@@ -795,6 +799,7 @@ class AnalysisFactory:
 
         # ---- nuisance variations (mkShapes only — mkSnapshot returns "" here) ----
         register_variations_logic_for_alternative_variables_on_the_fly = self._build_cpp_variations_updown(sampleName)
+        register_variations_logic_for_alternative_variables_on_the_fly_newly_defined_variable = self._build_cpp_variations_updown_for_newly_defined_variable(sampleName)
         register_variations_logic_for_alternative_trees                = self._build_cpp_variations_alt_trees(sampleName, file_path, weight)
         register_variations_logic                                      = self._build_cpp_variations_weights(sampleName, weight)
         register_variations_for_special_nuisances                      = self._build_cpp_variations_special(sampleName)
@@ -813,7 +818,15 @@ class AnalysisFactory:
         for variableName, variable in self._variables.items():
             if not ('is2d' in variable and variable['is2d'] == 1):
                 name = variable['name']
-                define_variables_logic += f'    current_node = SafeDefine(current_node, "{variableName}", "{name}");\n'
+                #
+                # If the variable is already defined in aliases.py, don't define it again!
+                # Usecase: in aliases it's defined because it's an input for a TMVA
+                # NB: YOU have to make sure the same name is not used twice with different meanings
+                #     it's the bare minimum of using human neural network
+                #
+
+                if variableName not in defined_aliases_in_cpp_code:
+                  define_variables_logic += f'    current_node = SafeDefine(current_node, "{variableName}", "{name}");\n'
 
         if self._supercut != '':
             define_variables_logic += f'    current_node = current_node.Filter("{self._supercut}", "supercut");\n'
@@ -830,6 +843,7 @@ class AnalysisFactory:
             'define_aliases'                    : define_aliases,
             'define_weights'                    : define_weights,
             'register_variations_alt_variable'  : register_variations_logic_for_alternative_variables_on_the_fly,
+            'register_variations_alt_variable_on_the_fly_newly_defined_variable'  : register_variations_logic_for_alternative_variables_on_the_fly_newly_defined_variable,
             'register_variations_alt_trees'     : register_variations_logic_for_alternative_trees,
             'register_variations_weights'       : register_variations_logic,
             'register_variations_special'       : register_variations_for_special_nuisances,

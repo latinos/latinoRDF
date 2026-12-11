@@ -299,6 +299,8 @@ std::vector<std::string> getBranchNames(TTree* tree) {
         # nuisances 'kind': 'functionUpDown': up and down of one column computed on the fly
         # by a compiled function, that returns ROOT::RVec<T>{up, down}, T = type of the column
         #
+        # This is for a variable that is already available in the ttree, e.g. mjj, mll, ...
+        #
 
         out = "\n"
         out += f'    // variations for single variable (if available)\n'
@@ -312,6 +314,29 @@ std::vector<std::string> getBranchNames(TTree* tree) {
 
         return out
 
+
+    #
+    #
+    #
+    def _build_cpp_variations_updown_for_newly_defined_variable(self, sampleName):
+        #
+        # nuisances 'kind': 'functionUpDownNewVariable': up and down of one column computed on the fly
+        # by a compiled function, that returns ROOT::RVec<T>{up, down}, T = type of the column
+        #
+        # In this case for a variable that is newly defined, thus I first need to define the variable and then define the "Vary"
+        #
+
+        out = "\n"
+        out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree\n'
+
+        for nuisanceName, nuisance in self._nuisances.items():
+          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape' and 'kind' in nuisance.keys() and nuisance['kind'] == 'functionUpDownNewVariable'):
+            single_variable = nuisance['variable']
+            out += f'    varied_df = varied_df.Vary("{single_variable}", {nuisance["function"]}, {{"{single_variable}"}}, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+
+        out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree  [end]\n'
+
+        return out
 
 
 
@@ -491,7 +516,24 @@ int main() {{
 
     {frags['booking_logic']}
 
+
+    //
+    // In RDataFrame, all variables must be defined before being plotted
+    // The pro of this is that they can be used also in cuts
+    //
+    // In case of already defined variables, for example "mll", and "mll" is already defined in the TTree,
+    // the code "SafeDefine" should handle this, and "Define" a variable only when needed
+    //
+
     {frags['define_variables_logic']}
+
+    //
+    // The variation for variable that first need to be defined must happen now
+    // after the variable is actually defined
+    //
+
+    {frags['register_variations_alt_variable_on_the_fly_newly_defined_variable']}
+
 
     // Variations + RunGraphs
     std::vector<ROOT::RDF::Experimental::RResultMap<TH1D>> results_1D_variations;
