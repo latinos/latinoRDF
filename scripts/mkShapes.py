@@ -558,7 +558,10 @@ int main() {{
     if (!hist_map_2D.empty()) ROOT::RDF::RunGraphs(all_booking_2D);
 
     std::map<std::string, std::pair<std::string, int>> map_nuisances_name_for_averaged_histograms;
+
+
     {frags['register_maps_special']}
+
 
     TFile out_file("{self._outputDir}/{output_root_file_name}", "RECREATE");
     int big_loop = 0;
