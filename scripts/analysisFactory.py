@@ -1634,8 +1634,7 @@ queue
         print(f"  -> submit file : {hadd_sub_path}")
         print(f"  -> output      : {output_eos}")
         print("Submitting hadd job...")
-        subprocess.run(["condor_submit", hadd_sub_path],
-                       cwd=self._script_batch_location)
+        subprocess.run(["condor_submit", hadd_sub_path])
 
     # _____________________________________________________________________________
     #  parallelCompile — shared
