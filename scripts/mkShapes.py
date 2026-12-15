@@ -522,6 +522,14 @@ int main() {{
 
 
     //
+    // The variation for variable that first need to be defined must happen now
+    // after the variable is actually defined
+    //
+
+    {frags['register_variations_alt_variable_on_the_fly_newly_defined_variable']}
+
+
+    //
     // In RDataFrame, all variables must be defined before being plotted
     // The pro of this is that they can be used also in cuts
     //
@@ -530,13 +538,6 @@ int main() {{
     //
 
     {frags['define_variables_logic']}
-
-    //
-    // The variation for variable that first need to be defined must happen now
-    // after the variable is actually defined
-    //
-
-    {frags['register_variations_alt_variable_on_the_fly_newly_defined_variable']}
 
     {frags['define_histograms_logic']}
 

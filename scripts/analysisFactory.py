@@ -854,7 +854,7 @@ class AnalysisFactory:
             booking_logic += f'    std::cout << "   Range: [{range_start}, {range_end})" << std::endl;\n'
 
         # ---- define variables and cuts ----
-        define_variables_logic = "//  Define variables\n"
+        define_variables_logic = "//  Define variables from variables.py\n"
         for variableName, variable in self._variables.items():
             if not ('is2d' in variable and variable['is2d'] == 1):
                 name = variable['name']
@@ -868,7 +868,8 @@ class AnalysisFactory:
                 if variableName not in defined_aliases_in_cpp_code:
                   define_variables_logic += f'    current_node = SafeDefine(current_node, "{variableName}", "{name}");\n'
 
-        
+        define_variables_logic += "//  Define variables from variables.py [end]\n"
+
         # split here, exclude supercuts and histograms building from variables logic
         # ---- cuts and histograms ----
         define_histograms_logic = "// Define cuts and histograms\n"
