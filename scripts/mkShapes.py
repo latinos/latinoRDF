@@ -318,27 +318,7 @@ std::vector<std::string> getBranchNames(TTree* tree) {
     #
     #
     #
-    '''
-    def _build_cpp_variations_updown_for_newly_defined_variable(self, sampleName):
-        #
-        # nuisances 'kind': 'functionUpDownNewVariable': up and down of one column computed on the fly
-        # by a compiled function, that returns ROOT::RVec<T>{up, down}, T = type of the column
-        #
-        # In this case for a variable that is newly defined, thus I first need to define the variable and then define the "Vary"
-        #
 
-        out = "\n"
-        out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree\n'
-
-        for nuisanceName, nuisance in self._nuisances.items():
-          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape' and 'kind' in nuisance.keys() and nuisance['kind'] == 'functionUpDownNewVariable'):
-            single_variable = nuisance['variable']
-            out += f'    varied_df = varied_df.Vary("{single_variable}", {nuisance["function"]}, {{"{single_variable}"}}, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
-
-        out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree  [end]\n'
-
-        return out
-    '''
     def _build_cpp_variations_updown_for_newly_defined_variable(self, sampleName):
         #
         # nuisances 'kind': 'functionUpDownNewVariable': up and down of one column computed on the fly
@@ -652,8 +632,8 @@ int main() {{
       if (pos_triple != std::string::npos) {{
         std::string rest = cut_label.substr(pos_triple + 3);
         std::string sN = "{sampleName}";
-        size_t pos = cut_label.find(sN);
-        sub_name = cut_label.substr(pos + sN.length() + 1);
+        size_t pos = rest.find(sN);
+        sub_name = rest.substr(pos + sN.length() + 1);
         current_cut = cut_label.substr(0, pos_triple);
       }}
       TDirectory *dir = out_file.GetDirectory(current_cut.c_str());
