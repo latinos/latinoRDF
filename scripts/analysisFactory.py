@@ -664,26 +664,61 @@ class AnalysisFactory:
         aliases_to_be_defined  = {}
         functions_to_be_defined = {}
         aliases_ordered = {}
+
         for aliasName, alias in self._aliases.items():
           if 'samples' not in alias.keys() or sampleName in alias['samples']:
-            #
-            # in case it's a redefine, also if it's "expr", the fact that it's "redefine" must be propagated
-            #
+            colName = alias.get('name', aliasName)
+            if colName in aliases_ordered:
+              raise ValueError(f"column '{colName}' defined by more than one alias for sample '{sampleName}' (alias '{aliasName}')")
             if 'type' in alias.keys() and alias['type'] == "redefine" :
               if 'expr' in alias.keys() and 'linesToAdd' not in alias.keys() and 'linesToGlobal' not in alias.keys() :
-                aliases_ordered[aliasName] = ('expr', alias)
+                aliases_ordered[colName] = ('expr', alias)
               else :
-                aliases_ordered[aliasName] = ('function', alias)
-            #
+                aliases_ordered[colName] = ('function', alias)
             else:
               if 'expr' in alias.keys() and 'linesToAdd' not in alias.keys():
-                aliases_to_be_defined[aliasName] = alias['expr']
-                aliases_ordered[aliasName] = ('expr', alias['expr'])
+                aliases_to_be_defined[colName] = alias['expr']
+                aliases_ordered[colName] = ('expr', alias['expr'])
               if ('function' in alias.keys() or 'linesToAdd' in alias.keys() or 'linesToGlobal' in alias.keys()):
-                functions_to_be_defined[aliasName] = alias
-                aliases_ordered[aliasName] = ('function', alias)
+                functions_to_be_defined[colName] = alias
+                aliases_ordered[colName] = ('function', alias)
+        
         return aliases_to_be_defined, functions_to_be_defined, aliases_ordered
 
+    
+    @staticmethod
+    def _compute_score(aliasName, alias):
+        n = len(alias["variables"])
+        new_names = [f"_var_{aliasName}_{i}_f" for i in range(n)]
+        sintax_variables = '{ "' + '", "'.join(new_names) + '" }'
+
+        if 'type' in alias and alias['type'] == "redefine":
+            out = f'    varied_df = varied_df.Redefine("{aliasName}",\n'
+        else:
+            out = f'    varied_df = varied_df.Define("{aliasName}",\n'
+
+        # iteration over vector elements if 'vector'==True
+        if 'vector' in alias and alias['vector'] == True:
+            args     = ', '.join(f'const ROOT::RVecF& v{i}' for i in range(n))
+            features = ', '.join(f'v{i}[j]' for i in range(n))
+
+            out += f'                 [&my_model_{aliasName}]({args}) {{\n'
+            out += f'                     auto compute = TMVA::Experimental::Compute<{n}, float>(my_model_{aliasName});\n'
+            out += f'                     const size_t n = v0.size();\n'
+            out += f'                     ROOT::RVecF out(n);\n'
+            out += f'                     for (size_t j = 0; j < n; ++j) {{\n'
+            out += f'                         out[j] = compute({features})[0];\n'
+            out += f'                     }}\n'
+            out += f'                     return out;\n'
+            out += f'                 }},\n'
+
+        # single vector of floats computation
+        else:
+            out += f'                 TMVA::Experimental::Compute<{n}, float>(my_model_{aliasName}),\n'
+
+        out += f'                 {sintax_variables});\n\n'
+        return out
+                
 
     def _build_cpp_common(self, tree_name, file_path, sampleName, weight, aliases_ordered, range_start=None, range_end=None):
         """
@@ -766,15 +801,19 @@ class AnalysisFactory:
                 continue
 
             define_aliases += "    varied_df = varied_df"
-            if 'xmlfile' not in alias:
+            if 'xmlfile' not in alias  and 'rootfile' not in alias:
                 for i, var in enumerate(alias["variables"]):
                     define_aliases += f'\n                     .Define("_var_{aliasName}_{i}", "{var}")'
             else:
+                #for i, var in enumerate(alias["variables"]):
+                #    define_aliases += f'\n                     .Define("_var_{aliasName}_{i}_f", "(float){var}")'
+                is_vec = alias.get('vector', False)
                 for i, var in enumerate(alias["variables"]):
-                    define_aliases += f'\n                     .Define("_var_{aliasName}_{i}_f", "(float){var}")'
+                    expr = f'ROOT::RVecF({var})' if is_vec else f'(float){var}'
+                    define_aliases += f'\n                     .Define("_var_{aliasName}_{i}_f", "{expr}")'
             define_aliases += ";\n"
 
-            if 'xmlfile' not in alias:
+            if 'xmlfile' not in alias  and 'rootfile' not in alias:
                 new_names = [f"_var_{aliasName}_{i}" for i in range(len(alias["variables"]))]
                 sintax_variables = '{ "' + '", "'.join(new_names) + '" }'
 
@@ -784,18 +823,19 @@ class AnalysisFactory:
                   define_aliases += f'\n    varied_df = varied_df.Define("{aliasName}", {alias["function"]}, {sintax_variables} );\n\n'
                   defined_aliases_in_cpp_code.append(aliasName)
 
-            else:
+            # RReader initialisation
+            if 'xmlfile' in alias and 'rootfile' not in alias:
                 submission_dir = os.getcwd()
                 define_aliases += f'\n    TMVA::Experimental::RReader my_model_{aliasName}("{submission_dir}/{alias["xmlfile"]}");\n'
-                new_names = [f"_var_{aliasName}_{i}_f" for i in range(len(alias["variables"]))]
-                sintax_variables = '{ "' + '", "'.join(new_names) + '" }'
+                define_aliases += self._compute_score(aliasName, alias)
 
-                if 'type' in alias and alias['type'] == "redefine":
-                  define_aliases += f'    varied_df = varied_df.Redefine("{aliasName}",\n'
-                else:
-                  define_aliases += f'    varied_df = varied_df.Define("{aliasName}",\n'
-                define_aliases += f'                 TMVA::Experimental::Compute<{len(alias["variables"])}, float>(my_model_{aliasName}),\n'
-                define_aliases += f'                 {sintax_variables});\n\n'
+            # RBDT initialisation
+            if 'xmlfile' not in alias and 'rootfile' in alias:
+                if 'key' not in alias:
+                    raise ValueError(f"alias '{aliasName}': 'rootfile' requires additional 'key', see RBDT ROOT method for comparison")
+                submission_dir = os.getcwd()
+                define_aliases += f'\n    TMVA::Experimental::RBDT my_model_{aliasName}("{alias["key"]}", "{submission_dir}/{alias["rootfile"]}");\n'
+                define_aliases += self._compute_score(aliasName, alias)
 
         # ---- nuisance variations (mkShapes only — mkSnapshot returns "" here) ----
         register_variations_logic_for_alternative_variables_on_the_fly = self._build_cpp_variations_updown(sampleName)
@@ -828,11 +868,16 @@ class AnalysisFactory:
                 if variableName not in defined_aliases_in_cpp_code:
                   define_variables_logic += f'    current_node = SafeDefine(current_node, "{variableName}", "{name}");\n'
 
+        
+        # split here, exclude supercuts and histograms building from variables logic
+        # ---- cuts and histograms ----
+        define_histograms_logic = "// Define cuts and histograms\n"
+        
         if self._supercut != '':
-            define_variables_logic += f'    current_node = current_node.Filter("{self._supercut}", "supercut");\n'
+            define_histograms_logic += f'    current_node = current_node.Filter("{self._supercut}", "supercut");\n'
 
         # subclass adds cut-level logic (histos for mkShapes, snapshot for mkSnapshot)
-        define_variables_logic += self._build_cpp_cuts_and_output(sampleName)
+        define_histograms_logic += self._build_cpp_cuts_and_output(sampleName)
 
         return {
             'code_of_function_to_include'       : code_of_function_to_include,
@@ -850,6 +895,7 @@ class AnalysisFactory:
             'register_maps_special'             : register_maps_special,
             'booking_logic'                     : booking_logic,
             'define_variables_logic'            : define_variables_logic,
+            'define_histograms_logic'           : define_histograms_logic,
         }
 
     # These are overridden by mkShapes (nuisances); mkSnapshot returns ""

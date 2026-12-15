@@ -203,7 +203,7 @@ std::vector<std::string> getBranchNames(TTree* tree) {
         for aliasName, alias in self._aliases.items() :
           if 'type' in alias.keys() and alias['type'] == "redefine" :
             if 'samples' not in alias.keys() or sampleName in alias['samples'] :
-              columns_redefined.append(aliasName)
+              columns_redefined.append(alias.get('name', aliasName)) 
 
 
         out = "\n"
@@ -318,6 +318,7 @@ std::vector<std::string> getBranchNames(TTree* tree) {
     #
     #
     #
+    '''
     def _build_cpp_variations_updown_for_newly_defined_variable(self, sampleName):
         #
         # nuisances 'kind': 'functionUpDownNewVariable': up and down of one column computed on the fly
@@ -335,6 +336,28 @@ std::vector<std::string> getBranchNames(TTree* tree) {
             out += f'    varied_df = varied_df.Vary("{single_variable}", {nuisance["function"]}, {{"{single_variable}"}}, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
 
         out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree  [end]\n'
+
+        return out
+    '''
+    def _build_cpp_variations_updown_for_newly_defined_variable(self, sampleName):
+        #
+        # nuisances 'kind': 'functionUpDownNewVariable': up and down of one column computed on the fly
+        # by a compiled function, that returns ROOT::RVec<T>{up, down}, T = type of the column
+        #
+        # In this case for a variable that is newly defined, thus I first need to define the variable and then define the "Vary"
+        #
+
+        out = "\n"
+        out += f'    // variations for single variable (if available), for a varible that needs to be defined before and not yet in input ttree\n'
+
+        for nuisanceName, nuisance in self._nuisances.items():
+          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape' and 'kind' in nuisance.keys() and nuisance['kind'] == 'functionUpDownNewVariable'):
+                single_variable = nuisance['variable']
+                inputs = nuisance.get('inputs', [single_variable])     
+                cols = ', '.join(f'"{c}"' for c in inputs)
+                #out += f'    varied_df = varied_df.Vary("{single_variable}", {nuisance["function"]}, {{{cols}}}, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+                out += f'    current_node = current_node.Vary("{single_variable}", {nuisance["function"]}, {{{cols}}}, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+        out += f'    // variations for single variable (if available)  [end]\n'
 
         return out
 
@@ -484,6 +507,7 @@ std::vector<std::string> getBranchNames(TTree* tree) {
 #include <typeinfo>
 #include <regex>
 #include "TMVA/RReader.hxx"
+#include "TMVA/RBDT.hxx"
 #include "TMVA/RInferenceUtils.hxx"
 
 {frags['lines_to_add']}
@@ -533,6 +557,8 @@ int main() {{
     //
 
     {frags['register_variations_alt_variable_on_the_fly_newly_defined_variable']}
+
+    {frags['define_histograms_logic']}
 
 
     // Variations + RunGraphs
@@ -669,7 +695,7 @@ int main() {{
 
     def generate_makefile(self, file_paths, dictionary_of_files_divided_by_sample, makefile_name="Makefile"):
         cpp_flags = "$(shell root-config --cflags)"
-        ld_flags  = (f"$(shell root-config --libs) -lTMVA -lXMLIO "
+        ld_flags  = (f"$(shell root-config --libs) -lTMVA -lXMLIO -lTMVAUtils  "
                      f"-I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include "
                      f"-L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib "
                      f"-lcorrectionlib -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../../'")
@@ -829,7 +855,7 @@ source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
 {proxy_lines}echo "Compiling..."
 g++ -O2 -Wall -fPIC {root_cflags} -I. \\
     {job_name}.cpp -o {job_name} -L. -llibrary_utils \\
-    -lTMVA -lXMLIO \\
+    -lTMVA -lXMLIO -lTMVAUtils \\
     -I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include \\
     -L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib \\
     -lcorrectionlib {root_libs} -Wl,-rpath,'$ORIGIN'
