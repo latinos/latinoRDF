@@ -13,7 +13,7 @@ import ROOT
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from analysisFactory import (AnalysisFactory, defaultParser, loadDefaultOptions,
                              load_config_files, _SCRIPTS_DIR,
-                             TAG_UP, TAG_DOWN)
+                             TAG_UP, TAG_DOWN, LCG_VIEW)
 
 
 # -----------------------------------------------------------------------

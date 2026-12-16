@@ -13,7 +13,7 @@ import ROOT
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from analysisFactory import (AnalysisFactory, defaultParser, loadDefaultOptions,
-                             load_config_files, _base_ns, _SCRIPTS_DIR)
+                             load_config_files, _base_ns, _SCRIPTS_DIR, LCG_VIEW)
 
 
 # -----------------------------------------------------------------------
@@ -275,8 +275,8 @@ int main() {{
         # evaluate_btagSF{bc,light}.cc call correction::CorrectionSet, so every
         # configuration with a b-tag scale factor fails at link time without it.
         ld_flags  = ("$(shell root-config --libs) -lTMVA -lXMLIO "
-                     "-I{LCG_VIEW}/include "
-                     "-L{LCG_VIEW}/lib "
+                     f"-I{LCG_VIEW}/include "
+                     f"-L{LCG_VIEW}/lib "
                      "-lcorrectionlib")
         targets   = [os.path.splitext(f)[0] for f in file_paths]
         with open(makefile_name, "w") as f:
