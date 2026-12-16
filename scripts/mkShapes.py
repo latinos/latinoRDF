@@ -234,25 +234,30 @@ std::vector<std::string> getBranchNames(TTree* tree) {
     def _build_cpp_variations_weights(self, sampleName, weight):
         out = "//  Register the variations\n"
         for nuisanceName, nuisance in self._nuisances.items():
-            if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape'
-                    and nuisance.get('kind') == 'weight'):
-                samples_entry = nuisance['samples'][sampleName]
-                # The configuration expressions are parenthesised before they
-                # are spliced into a product. Without that, a factor that is
-                # not a primary expression rebinds: a ternary such as
-                # 'v.size() > 0 ? v[0] : 1.' becomes
-                # '((w * v.size()) > 0) ? v[0] : 1.', because * binds tighter
-                # than > and > tighter than ?:, so the nominal weight is
-                # dropped and the variation is filled with the bare ratio.
-                if len(samples_entry) == 3:
-                    if samples_entry[0] in weight:
-                        var_up = weight.replace(samples_entry[0], f"({samples_entry[1]})")
-                        var_do = weight.replace(samples_entry[0], f"({samples_entry[2]})")
-                        out += f'    varied_df = varied_df.Vary("my_sample_weight", "ROOT::RVecD{{{var_up},{var_do}}}", {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
-                else:
-                    var_up = f"(my_sample_weight) * ({samples_entry[0]})"
-                    var_do = f"(my_sample_weight) * ({samples_entry[1]})"
-                    out += f'    varied_df = varied_df.Vary("my_sample_weight", "ROOT::RVecD{{{var_up},{var_do}}}", {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape'
+              and nuisance.get('kind') == 'weight'):
+            samples_entry = nuisance['samples'][sampleName]
+            # The configuration expressions are parenthesised before they
+            # are spliced into a product. Without that, a factor that is
+            # not a primary expression rebinds: a ternary such as
+            # 'v.size() > 0 ? v[0] : 1.' becomes
+            # '((w * v.size()) > 0) ? v[0] : 1.', because * binds tighter
+            # than > and > tighter than ?:, so the nominal weight is
+            # dropped and the variation is filled with the bare ratio.
+            #
+            #
+            if len(samples_entry) == 3:
+            # check if '{nuisance['samples'][sampleName][0]}' is in the string 'weight' (that is actually defined in 'my_sample_weight')
+            # if yes, propagate the weight variation
+            #
+              if samples_entry[0] in weight:
+                var_up = weight.replace(samples_entry[0], f"({samples_entry[1]})")
+                var_do = weight.replace(samples_entry[0], f"({samples_entry[2]})")
+                out += f'    varied_df = varied_df.Vary("my_sample_weight", "ROOT::RVecD{{{var_up},{var_do}}}", {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+            else:
+              var_up = f"(my_sample_weight) * ({samples_entry[0]})"
+              var_do = f"(my_sample_weight) * ({samples_entry[1]})"
+              out += f'    varied_df = varied_df.Vary("my_sample_weight", "ROOT::RVecD{{{var_up},{var_do}}}", {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
         return out
 
     #
