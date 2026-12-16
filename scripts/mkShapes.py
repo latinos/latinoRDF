@@ -283,7 +283,7 @@ std::vector<std::string> getBranchNames(TTree* tree) {
 
 
         for nuisanceName, nuisance in self._nuisances.items():
-          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape' and nuisance.get('kind') in ['suffixFly', 'functionUpDown'] and 'external' in nuisance.keys()):
+          if (sampleName in nuisance['samples'] and nuisance['type'] == 'shape' and nuisance.get('kind') in ['suffixFly', 'functionUpDown', 'functionUpDownNewVariable'] and 'external' in nuisance.keys()):
             if nuisance["external"] not in seen:
               with open(nuisance["external"], "r") as fh:
                 out += fh.read() + "\n"
