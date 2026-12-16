@@ -615,15 +615,16 @@ int main() {{
               std::string hn = std::regex_replace(std::regex_replace(temp_name, std::regex("__NORM__[0-9]+_"), ""), std::regex(sp), nu);
               histo->SetName(hn.c_str());
               bool isUp = std::regex_search(temp_name, rup);
-              std::string key = isUp ? sp+"{TAG_UP}" : sp+"{TAG_DOWN}"; std::string nukey = isUp ? nu+"{TAG_UP}" : nu+"{TAG_DOWN}";
-              if (auto it = map_nuisances_average_histogram.find(key); it != map_nuisances_average_histogram.end())
+              std::string nukey = isUp ? nu+"{TAG_UP}" : nu+"{TAG_DOWN}";
+              if (auto it = map_nuisances_average_histogram.find(nukey); it != map_nuisances_average_histogram.end())
                 it->second.Add(histo.get(), 1./nv);
-              else {{ map_nuisances_average_histogram[nukey] = (*histo); found_avg = true; break; }}
+              else {{ map_nuisances_average_histogram[nukey] = (*histo); map_nuisances_average_histogram[nukey].Scale(1./nv); }}
+              found_avg = true; break;
             }}
           }}
           if (!found_avg) histo->Write();
-          for (auto const& [n2, th] : map_nuisances_average_histogram) th.Write();
         }}
+        for (auto const& [n2, th] : map_nuisances_average_histogram) th.Write();
       }}
       out_file.cd();
     }}
