@@ -275,8 +275,8 @@ int main() {{
         # evaluate_btagSF{bc,light}.cc call correction::CorrectionSet, so every
         # configuration with a b-tag scale factor fails at link time without it.
         ld_flags  = ("$(shell root-config --libs) -lTMVA -lXMLIO "
-                     "-I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include "
-                     "-L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib "
+                     "-I{LCG_VIEW}/include "
+                     "-L{LCG_VIEW}/lib "
                      "-lcorrectionlib")
         targets   = [os.path.splitext(f)[0] for f in file_paths]
         with open(makefile_name, "w") as f:
@@ -461,7 +461,7 @@ int main() {{
         return f"""#!/bin/bash
 set -e
 echo "Job started at $(date)"; echo "Running on node $(hostname)"
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
+source {LCG_VIEW}/setup.sh
 {proxy_lines}./{job_name}
 {cp_cmd}
 rm -f {out_file} {job_name}
@@ -474,13 +474,13 @@ echo "Done at $(date)"; ls -lh
         return f"""#!/bin/bash
 set -e
 echo "Job started at $(date)"; echo "Running on node $(hostname)"
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
+source {LCG_VIEW}/setup.sh
 {proxy_lines}echo "Compiling..."
 g++ -O2 -Wall {root_cflags} \\
     {job_name}.cpp -o {job_name} \\
     -lTMVA -lXMLIO \\
-    -I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include \\
-    -L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib \\
+    -I{LCG_VIEW}/include \\
+    -L{LCG_VIEW}/lib \\
     -lcorrectionlib {root_libs}
 echo "Compilation done at $(date)"
 ./{job_name}

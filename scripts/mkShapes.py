@@ -522,8 +522,10 @@ int main() {{
 
 
     //
-    // The variation for variable that first need to be defined must happen now
-    // after the variable is actually defined
+    // The variation for a newly defined variable must happen now:
+    // after the alias is defined (aliases.py) and before the variables in variables.py,
+    // so that also the variables built from it get the variation
+    // NB: the variable of a 'functionUpDownNewVariable' nuisance must be defined in aliases.py
     //
 
     {frags['register_variations_alt_variable_on_the_fly_newly_defined_variable']}
@@ -677,8 +679,8 @@ int main() {{
     def generate_makefile(self, file_paths, dictionary_of_files_divided_by_sample, makefile_name="Makefile"):
         cpp_flags = "$(shell root-config --cflags)"
         ld_flags  = (f"$(shell root-config --libs) -lTMVA -lXMLIO -lTMVAUtils  "
-                     f"-I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include "
-                     f"-L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib "
+                     f"-I{LCG_VIEW}/include "
+                     f"-L{LCG_VIEW}/lib "
                      f"-lcorrectionlib -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../../'")
         targets = [os.path.splitext(f)[0] for f in file_paths]
         with open(makefile_name, "w") as f:
@@ -761,6 +763,7 @@ int main() {{
 
         self.generate_makefile(list_of_files_to_compile, list_of_files_divided)
         print("Do not compile ... If you want to compile run the compilation by hand!")
+        print("But before ending, clean the executables, so that they will be recompiled, I will run automatically: make clean")
         subprocess.run(["make", "clean"])
 
     # _____________________________________________________________________________
@@ -796,6 +799,7 @@ int main() {{
         abs_library = os.path.join(self._scripts_run_folder, "liblibrary_utils.so")
         abs_lib_cpp = os.path.join(self._scripts_run_folder, "library_utils.cpp")
         if not os.path.exists(abs_library):
+            # before submitting jobs, if the library is missing, compile
             print("  -> liblibrary_utils.so not found, compiling it locally...")
             ret = os.system(f"g++ -O2 -Wall -fPIC {root_cflags} -shared -o {abs_library} {abs_lib_cpp} {root_libs}")
             if ret == 0:
@@ -817,7 +821,7 @@ int main() {{
         return f"""#!/bin/bash
 set -e
 echo "Job started at $(date)"; echo "Running on node $(hostname)"
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
+source {LCG_VIEW}/setup.sh
 {proxy_lines}mkdir -p {sampleName}/{subname}/
 mv {job_name} {sampleName}/{subname}/
 mkdir -p {self._outputDir}
@@ -832,13 +836,13 @@ echo "Done at $(date)"; ls -lh
         return f"""#!/bin/bash
 set -e
 echo "Job started at $(date)"; echo "Running on node $(hostname)"
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
+source {LCG_VIEW}/setup.sh
 {proxy_lines}echo "Compiling..."
 g++ -O2 -Wall -fPIC {root_cflags} -I. \\
     {job_name}.cpp -o {job_name} -L. -llibrary_utils \\
     -lTMVA -lXMLIO -lTMVAUtils \\
-    -I/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/include \\
-    -L/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/lib \\
+    -I{LCG_VIEW}/include \\
+    -L{LCG_VIEW}/lib \\
     -lcorrectionlib {root_libs} -Wl,-rpath,'$ORIGIN'
 echo "Compilation done at $(date)"
 mkdir -p {sampleName}/{subname}/

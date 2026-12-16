@@ -16,6 +16,10 @@ import ROOT
 # directory where analysisFactory.py (and haddfast.py, haddnano.py) live
 _SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# LCG view from setup.sh (default: the one used so far)
+LCG_VIEW = os.environ.get('LATINO_LCG_VIEW', '/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt')
+
+
 # Variation tags. They become the suffix of every varied histogram name
 # (histo_<sample>_<nuisance><Up|Down>) and have to match what combine expects
 # for $SYSTEMATIC. Defined here, once, because mkShapes writes them while
@@ -1593,7 +1597,7 @@ class AnalysisFactory:
 set -e
 echo "hadd job started at $(date)"
 echo "Running on node $(hostname)"
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
+source {LCG_VIEW}/setup.sh
 {proxy_lines}
 {hadd_tool_download}
 echo "Running {hadd_tool_basename}..."
@@ -1659,6 +1663,7 @@ set -e
 echo "Job started at $(date)"
 echo "Running on node $(hostname)"
 cd {submission_dir}
+
 make {sampleName}
 """
             with open(name_bash, "w") as f:

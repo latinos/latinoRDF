@@ -23,5 +23,7 @@ echo "Latinos framework loaded!"
 echo "Location: ${FRAMEWORK_PATH}"
 echo "------------------------------------------------"
 
+# LCG view: sourced here, and written in batch scripts and Makefiles by the python scripts
+export LATINO_LCG_VIEW=/cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt
+source ${LATINO_LCG_VIEW}/setup.sh
 
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109a/x86_64-el9-gcc13-opt/setup.sh
