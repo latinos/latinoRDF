@@ -686,14 +686,14 @@ int main() {{
         with open(makefile_name, "w") as f:
             f.write("# Generated Makefile\nCXX = g++\n")
             f.write(f"CXXFLAGS = -O2 -Wall -fPIC {cpp_flags} -I{self._scripts_run_folder}/\n")
-            f.write(f"LDFLAGS = {ld_flags}\n\nLIB_NAME = liblibrary_utils.so\n\n")
+            f.write(f"LDFLAGS = {ld_flags}\n\nLIB_NAME = {self._scripts_run_folder}/liblibrary_utils.so\n\n")
             all_targets = " ".join(targets)
             f.write(f"all: $(LIB_NAME) {all_targets}\n\n")
             for sample_key, sample_files in dictionary_of_files_divided_by_sample.items():
                 st = " ".join(os.path.splitext(x)[0] for x in sample_files)
                 f.write(f"{sample_key}: $(LIB_NAME) {st}\n\n")
             f.write(f"$(LIB_NAME): {self._scripts_run_folder}/library_utils.cpp {self._scripts_run_folder}/library_utils.h\n")
-            f.write(f"\t$(CXX) $(CXXFLAGS) -shared -o {self._scripts_run_folder}/$@ {self._scripts_run_folder}/library_utils.cpp\n")
+            f.write(f"\t$(CXX) $(CXXFLAGS) -shared -o $@ {self._scripts_run_folder}/library_utils.cpp\n")
             f.write("%: %.cpp $(LIB_NAME)\n")
             f.write(f"\t$(CXX) $(CXXFLAGS) $< -o $@ -L{self._scripts_run_folder}/ -llibrary_utils $(LDFLAGS)\n\n")
             f.write("clean:\n")
@@ -931,36 +931,40 @@ if __name__ == '__main__':
         factory.makeNominals()
 
     if opt.localCompile:
-        subprocess.run(["make", "-j4"])
+      subprocess.run(["make", "-j4"])
     if opt.parallelCompile:
-        factory.parallelCompile()
+      #
+      # compile the library once here: otherwise every condor job (one per sample) compiles it at the same time in scripts_run/
+      #
+      subprocess.run(["make", factory._scripts_run_folder + "/liblibrary_utils.so"])
+      factory.parallelCompile()
     if opt.submitBatch:
-        factory.submitBatch()
+      factory.submitBatch()
     if opt.haddBatch:
-        tag = getattr(opt, 'tag', 'merged')
-        haddfast_path = getattr(opt, 'haddfastPath', None)
-        factory.haddBatch(tag, haddfast_path=haddfast_path)
+      tag = getattr(opt, 'tag', 'merged')
+      haddfast_path = getattr(opt, 'haddfastPath', None)
+      factory.haddBatch(tag, haddfast_path=haddfast_path)
 
     if opt.haddRootFiles:
-        all_done, missing = factory._check_all_done()
-        if not all_done:
-            print(f"ERROR: {len(missing)} output files missing — cannot hadd incomplete results.")
-            for f in missing:
-                print(f"  {f}")
-            print("Run --checkBatch to get the full picture, --checkBatch --resubmit to resubmit missing jobs.")
+      all_done, missing = factory._check_all_done()
+      if not all_done:
+        print(f"ERROR: {len(missing)} output files missing — cannot hadd incomplete results.")
+        for f in missing:
+          print(f"  {f}")
+        print("Run --checkBatch to get the full picture, --checkBatch --resubmit to resubmit missing jobs.")
+      else:
+        # the shell glob would also pick up the per-job files of a sample
+        # that samples.py no longer declares, and hadd would add them to
+        # the histograms of the sample that replaced it
+        inputs, orphans = factory.selectOutputFiles(factory._outputDir, "root_file___")
+        factory.reportOrphans(orphans)
+        if not inputs:
+          print("ERROR: no file belongs to a sample declared in samples.py")
         else:
-            # the shell glob would also pick up the per-job files of a sample
-            # that samples.py no longer declares, and hadd would add them to
-            # the histograms of the sample that replaced it
-            inputs, orphans = factory.selectOutputFiles(factory._outputDir, "root_file___")
-            factory.reportOrphans(orphans)
-            if not inputs:
-                print("ERROR: no file belongs to a sample declared in samples.py")
-            else:
-                joined = os.path.join(factory._outputDir, "root_file_joined.root")
-                print(f"  -> hadd of {len(inputs)} files into {joined}")
-                subprocess.run(["hadd", "-j", "8", "-f", joined] + inputs)
+          joined = os.path.join(factory._outputDir, "root_file_joined.root")
+          print(f"  -> hadd of {len(inputs)} files into {joined}")
+          subprocess.run(["hadd", "-j", "8", "-f", joined] + inputs)
     if opt.checkBatch:
-        factory.checkBatch(resubmit=opt.resubmit)
+      factory.checkBatch(resubmit=opt.resubmit)
 
     print("\n\n I'm done ...\n\n")
