@@ -96,7 +96,7 @@ def versionedOutputPath(directory, base="root_file_joined.root"):
 #     return None
 
 
-def readFolder(rootFile, folder_name, histo_rename):
+def readFolder(rootFile, folder_name):
     """
     Read one cut/variable folder of one year into {histoName: TH1}.
 
@@ -127,20 +127,9 @@ def readFolder(rootFile, folder_name, histo_rename):
         if not histoName.startswith("histo_"):
             continue
 
-        # [FEATURE] apply sample rename: check if histoName starts with any old
-        # histo prefix. Handles both nominal (histo_DY) and variations
-        # (histo_DY_puWeightUp)
-        renamed_histoName = histoName
-        for old_histo, new_histo in histo_rename.items():
-            if histoName == old_histo or histoName.startswith(old_histo + '_'):
-                renamed_histoName = new_histo + histoName[len(old_histo):]
-                break
-
-        # cloned = k.ReadObj().Clone()
         cloned = k.ReadObj()
-        cloned.SetName(renamed_histoName)
         cloned.SetDirectory(0)
-        out[renamed_histoName] = cloned
+        out[histoName] = cloned
 
     return out
 
@@ -414,19 +403,10 @@ class MergerFactory:
        # the handles and the local copies leaked until the process exited.
        #
        year_files  = {}
-       year_rename = {}
        #year_tags = {} ### see findUpDown
        local_copies = []
 
        for folderHR, folder in foldersToMerge.items():
-
-         # [FEATURE] sampleRename: optional dict {oldName: newName} per year
-         # Used to rename sample histograms when sample names differ between years
-         # Example: {'DY_2024': 'DY', 'top_v2': 'top'}
-         sample_rename = folder.get('sampleRename', {})
-         # build histo-level rename map: histo_oldName -> histo_newName
-         # also handles nuisance variations: histo_oldName_<nuis><Up|Down> -> histo_newName_<nuis><Up|Down>
-         year_rename[folderHR] = {f"histo_{old}": f"histo_{new}" for old, new in sample_rename.items()}
 
          ## the year's own tags first, the canonical ones always as a fallback
          #year_tags[folderHR] = list(folder.get('tags', [])) + [(TAG_UP, TAG_DOWN)] ### mcortino: see findUpDown
@@ -485,8 +465,7 @@ class MergerFactory:
 
            per_year = {}
            for folderHR in foldersToMerge :
-             per_year[folderHR] = readFolder(year_files[folderHR], folder_name,
-                                             year_rename[folderHR])
+             per_year[folderHR] = readFolder(year_files[folderHR], folder_name)
 
            rootFileNew.cd()
            rootFileNew.mkdir(folder_name)
