@@ -108,8 +108,6 @@ def readFolder(rootFile, folder_name, histo_rename):
     by name and letting the last iteration win would keep the partial histogram
     and silently under-count every sample. Same dedup as haddfast.merge().
 
-    The histograms are cloned, so the caller owns them and has to Delete() them;
-    the originals belong to the directory and go away with the file.
     """
     out = {}
 
@@ -138,7 +136,8 @@ def readFolder(rootFile, folder_name, histo_rename):
                 renamed_histoName = new_histo + histoName[len(old_histo):]
                 break
 
-        cloned = k.ReadObj().Clone()
+        # cloned = k.ReadObj().Clone()
+        cloned = k.ReadObj()
         cloned.SetName(renamed_histoName)
         cloned.SetDirectory(0)
         out[renamed_histoName] = cloned
@@ -447,6 +446,7 @@ class MergerFactory:
              raise RuntimeError(f"Local copy is missing or empty: {local_year_file} (source: {old_root_file_name})")
 
          year_files[folderHR]  = ROOT.TFile.Open( local_year_file, "READ")
+         ROOT.gROOT.GetListOfFiles().Remove(f)
          local_copies.append(local_year_file)
          print(f"  opened {folderHR}: {local_year_file}")
 
