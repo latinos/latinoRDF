@@ -395,7 +395,11 @@ class MergerFactory:
        if plotDir:
            os.makedirs(plotDir, exist_ok=True)
            print(f"Plot directory:   {plotDir}")
-       rootFileNew = ROOT.TFile.Open( out_root_file_name, "RECREATE")
+       #
+       # write to a temporary name, renamed only at the end: a crashed job leaves no
+       # file with the final name, so --checkBatch reports it as missing
+       #
+       rootFileNew = ROOT.TFile.Open( out_root_file_name + ".tmp", "RECREATE")
 
        #
        # Open every year once. The files stay open for the whole merge: the old
@@ -607,7 +611,13 @@ class MergerFactory:
                _h.Delete()
            per_year.clear()
 
+       #
        rootFileNew.Close()
+       #
+       # I need to rename the xxx.root.tmp in xxx.root
+       #
+       os.rename(out_root_file_name + ".tmp", out_root_file_name)
+
 
        for folderHR, tf in year_files.items():
          tf.Close()
