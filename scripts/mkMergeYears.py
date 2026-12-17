@@ -446,7 +446,7 @@ class MergerFactory:
              raise RuntimeError(f"Local copy is missing or empty: {local_year_file} (source: {old_root_file_name})")
 
          year_files[folderHR]  = ROOT.TFile.Open( local_year_file, "READ")
-         ROOT.gROOT.GetListOfFiles().Remove(f)
+         ROOT.gROOT.GetListOfFiles().Remove(year_files[folderHR])
          local_copies.append(local_year_file)
          print(f"  opened {folderHR}: {local_year_file}")
 
