@@ -780,7 +780,7 @@ int main() {{
     #  haddBatch — submit a single condor job to hadd all root files
     # _____________________________________________________________________________
 
-    def haddBatch(self, tag, haddfast_path=None):
+    def haddBatch(self, tag, haddfast_path=None, force=False):
         if haddfast_path is None:
             haddfast_path = os.path.join(_SCRIPTS_DIR, "haddfast.py")
         super().haddBatch(
@@ -798,6 +798,7 @@ int main() {{
             # mkDatacards read the right one, but any consumer that iterates
             # GetListOfKeys() sees all of them, in descending cycle order.
             hadd_tool_args = "-f -j 8 -E -C",
+            force          = force,
         )
 
     # _____________________________________________________________________________
@@ -892,6 +893,7 @@ if __name__ == '__main__':
     parser.add_argument("--checkBatch",      action='store_true', dest="checkBatch")
     parser.add_argument("--resubmit",        action='store_true', dest="resubmit")
     parser.add_argument("--silentMode",      action='store_true', dest="silentMode")
+    parser.add_argument("--force",           action='store_true', dest="force", help="With --hadd/--haddBatch: merge even if some output files are missing")
 
     opt = parser.parse_args()
     loadDefaultOptions(parser, opt.pycfg)
@@ -953,16 +955,20 @@ if __name__ == '__main__':
     if opt.haddBatch:
       tag = getattr(opt, 'tag', 'merged')
       haddfast_path = getattr(opt, 'haddfastPath', None)
-      factory.haddBatch(tag, haddfast_path=haddfast_path)
+      factory.haddBatch(tag, haddfast_path=haddfast_path, force=opt.force)
 
     if opt.haddRootFiles:
       all_done, missing = factory._check_all_done()
       if not all_done:
-        print(f"ERROR: {len(missing)} output files missing — cannot hadd incomplete results.")
+        print(f"{'WARNING' if opt.force else 'ERROR'}: {len(missing)} output files missing")
         for f in missing:
           print(f"  {f}")
-        print("Run --checkBatch to get the full picture, --checkBatch --resubmit to resubmit missing jobs.")
-      else:
+        if opt.force:
+          print(f"  -> --force: proceeding with hadd, {len(missing)} files missing")
+        else:
+          print("Cannot hadd incomplete results.")
+          print("Run --checkBatch to get the full picture, --checkBatch --resubmit to resubmit missing jobs, --force to hadd anyway.")
+      if all_done or opt.force:
         # the shell glob would also pick up the per-job files of a sample
         # that samples.py no longer declares, and hadd would add them to
         # the histograms of the sample that replaced it

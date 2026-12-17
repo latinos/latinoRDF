@@ -1523,28 +1523,34 @@ class AnalysisFactory:
         return len(missing) == 0, missing
 
     def haddBatch(self, tag, output_dir, name_prefix, output_name,
-                  hadd_tool_path, hadd_tool_args="-f -j 8 -E"):
+                  hadd_tool_path, hadd_tool_args="-f -j 8 -E", force=False):
         """
         Submit a single condor job that merges the per-job output files in
         output_dir which samples.py declares.
         name_prefix: the common prefix of the per-job file names
         hadd_tool_path: path to haddfast.py or haddnano.py
         hadd_tool_args: extra args to pass to the tool
+        force: merge the files that exist even if some are missing
         """
         import re as _re
 
         submission_dir = os.getcwd()
 
-        # silent pre-check: abort if any output files are missing
+        # silent pre-check: abort if any output files are missing, unless force
         all_done, missing = self._check_all_done()
         if not all_done:
-            print(f"ERROR: {len(missing)} output files missing — cannot hadd incomplete results.")
+            print(f"{'WARNING' if force else 'ERROR'}: {len(missing)} output files missing")
             print("Missing files:")
             for f in missing:
                 print(f"  {f}")
-            print("Run --checkBatch to get the full picture, --resubmit to resubmit missing jobs.")
-            return
-        print(f"  -> All jobs done, proceeding with hadd ({len(missing)} missing = 0)")
+
+            if not force:
+                print("Cannot hadd incomplete results.")
+                print("Run --checkBatch to get the full picture, --resubmit to resubmit missing jobs, --force to hadd anyway.")
+                return
+            print(f"  -> --force: proceeding with hadd, {len(missing)} files missing")
+        else:
+            print(f"  -> All jobs done, proceeding with hadd ({len(missing)} missing = 0)")
 
         credentials, proxy_lines = self._check_credentials(self._script_batch_location)
 
