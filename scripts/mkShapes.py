@@ -215,19 +215,23 @@ std::vector<std::string> getBranchNames(TTree* tree) {
                     out += '    int suffix_size = 0;\n'
                     out += '    std::vector<std::string> columns_redefined = {' + ', '.join(f'"{c}"' for c in columns_redefined) + '};\n'
                     first_time_suffix = 1
-                for (mapName, direction) in [(nuisance['mapUp'], f'"{TAG_UP}"'), (nuisance['mapDown'], f'"{TAG_DOWN}"')]:
-                    out += f'    suffix_size = {len(mapName) + 1};\n'
-                    out += f'    for (const auto& branch : varBranches_{mapName}) {{\n'
-                    out += f'      if (int(branch.size()) >= (suffix_size-1) && branch.compare(branch.size() - (suffix_size-1), (suffix_size-1), "{mapName}") == 0 ) {{\n'
-                    out += f'        std::string nomCol = branch.substr(0, branch.size() - suffix_size);\n'
-                    out += f'        if (std::find(nominalBranches.begin(), nominalBranches.end(), nomCol) != nominalBranches.end()\n'
-                    out += f'            && std::find(columns_redefined.begin(), columns_redefined.end(), nomCol) == columns_redefined.end()) {{\n'
-                    out += f'          std::string col_type = varied_df.GetColumnType(nomCol);\n'
-                    out += f'          std::string expression = (col_type.find("RVec") != std::string::npos)\n'
-                    out += f'            ? ("ROOT::RVec<" + col_type + ">{{" + branch + "}}")\n'
-                    out += f'            : ("ROOT::RVec<" + col_type + ">{{static_cast<" + col_type + ">(" + branch + ")}}");\n'
-                    out += f'          varied_df = varied_df.Vary(nomCol, expression, {{{direction}}}, "{nuisance["name"]}");\n'
-                    out += f'        }};\n      }};\n    }};\n\n'
+
+                mapUp, mapDo = nuisance['mapUp'], nuisance['mapDown']
+                out += f'    suffix_size = {len(mapUp) + 1};\n'
+                out += f'    for (const auto& branch : varBranches_{mapUp}) {{\n'
+                out += f'      if (int(branch.size()) >= (suffix_size-1) && branch.compare(branch.size() - (suffix_size-1), (suffix_size-1), "{mapUp}") == 0 ) {{\n'
+                out += f'        std::string nomCol = branch.substr(0, branch.size() - suffix_size);\n'
+                out += f'        std::string branchDo = nomCol + "_{mapDo}";\n'
+                out += f'        if (std::find(nominalBranches.begin(), nominalBranches.end(), nomCol) != nominalBranches.end()\n'
+                out += f'            && std::find(varBranches_{mapDo}.begin(), varBranches_{mapDo}.end(), branchDo) != varBranches_{mapDo}.end()\n'
+                out += f'            && std::find(columns_redefined.begin(), columns_redefined.end(), nomCol) == columns_redefined.end()) {{\n'
+                out += f'          std::string col_type = varied_df.GetColumnType(nomCol);\n'
+                out += f'          std::string expression = (col_type.find("RVec") != std::string::npos)\n'
+                out += f'            ? ("ROOT::RVec<" + col_type + ">{{" + branch + ", " + branchDo + "}}")\n'
+                out += f'            : ("ROOT::RVec<" + col_type + ">{{static_cast<" + col_type + ">(" + branch + "), static_cast<" + col_type + ">(" + branchDo + ")}}");\n'
+                out += f'          varied_df = varied_df.Vary(nomCol, expression, {{"{TAG_UP}", "{TAG_DOWN}"}}, "{nuisance["name"]}");\n'
+                out += f'        }};\n      }};\n    }};\n\n'
+
         return out
 
 
