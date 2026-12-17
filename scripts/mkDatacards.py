@@ -415,7 +415,8 @@ class DatacardFactory:
                           histoUp.Scale(scaleFactor)
                           histoDown.Scale(scaleFactor)
                         if '/' in nuisance['samples'][sampleName]:
-                          up, down = nuisance['samples'][sampleName].split('/')
+                          # combine convention: 'a/b' = k_down/k_up
+                          down, up = nuisance['samples'][sampleName].split('/')
                           histoUp.Scale(float(up))
                           histoDown.Scale(float(down))
                         else:

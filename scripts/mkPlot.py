@@ -652,15 +652,17 @@ class PlotFactory:
                       # example:
                       #              'samples'  : {
                       #                   'WW' : '1.00',
-                      #                   'ggH': '1.23/0.97'
+                      #                   'ggH': '1.23/0.97'    # NB: k_down/k_up
                       #                },
                     else: # 'all'
                       values = nuisance['value']
 
                     if '/' in values:
-                      variations = map(float, values.split('/'))
+                      # combine convention: 'a/b' = k_down/k_up
+                      down, up = values.split('/')
+                      variations = (float(up), float(down))
                     else:
-                      variations = (float(values), 2. - float(values))
+                      variations = (float(values), 1. / float(values))
 
                     # don't use  histos[sampleName], or the second "scale" will fail!!!
                     for ivar, shapeNameVar in enumerate(shapeNameVars):

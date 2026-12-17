@@ -584,9 +584,10 @@ class MergerFactory:
                            histos_up_to_be_summed_weights.append ( float(all_nuisances[folderHR][nuisanceName]['samples'][sampleName]) )
                            histos_down_to_be_summed_weights.append ( 1. / float(all_nuisances[folderHR][nuisanceName]['samples'][sampleName]) )
                          else :
-                           val_up, val_down = all_nuisances[folderHR][nuisanceName]['samples'][sampleName].split("/")
-                           histos_up_to_be_summed_weights.append ( val_up )
-                           histos_down_to_be_summed_weights.append ( val_down )
+                           # combine convention: 'a/b' = kappa_down/kappa_up
+                           val_down, val_up = all_nuisances[folderHR][nuisanceName]['samples'][sampleName].split("/")
+                           histos_up_to_be_summed_weights.append ( float(val_up) )
+                           histos_down_to_be_summed_weights.append ( float(val_down) )
 
                      else:
                        if nameTemp not in per_year[folderHR]:
