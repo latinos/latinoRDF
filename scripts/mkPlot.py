@@ -101,14 +101,14 @@ class PlotFactory:
         self._removeWeight                       =  False
         self._invertXY                           =  False
         self._postFit                            =  None
-        self._skipMissingNuisance                =  True ### mcortino. By default missing nuisances are skipped and replaced with nominal histograms
+        self._skipMissingNuisance                =  True ### By default missing nuisances are skipped and replaced with nominal histograms
         self._skippedNuisances                   =  {}
         self._removeMCStat                       =  False
         self._extraLegend                        =  None
         self._plotFancy                          =  False
         self._NoPreliminary                      =  False
         self._removeAllMC                        =  False
-        self._ratioHalfWindow                    =  0.2 ### mcortino
+        self._ratioHalfWindow                    =  0.2
 
         # values
         self._inputFile      = ""
@@ -197,8 +197,8 @@ class PlotFactory:
                            plotFancy,
                            NoPreliminary,
                            RemoveAllMC,
-                           onlyPlot, ### mcortino
-                           ratioHalfWindow ### mcortino
+                           onlyPlot,
+                           ratioHalfWindow
                       ):
 
         self._silentMode                          = silentMode
@@ -232,14 +232,15 @@ class PlotFactory:
         self._maxLogCdifference                   = self._maxLogCratio
         self._ratioHalfWindow                     = ratioHalfWindow
 
-
-        if onlyPlot is not None: ### mcortino
-          if onlyPlot in self._plotsToWrite:
-            self._plotsToWrite = [onlyPlot]
+        if onlyPlot is not None:
+          onlyPlotList = [p for p in onlyPlot.split(',') if p in self._plotsToWrite]
+          if len(onlyPlotList) != 0:
+            self._plotsToWrite = onlyPlotList
           else:
             print('incorrectly specified --onlyPlot. Plotting everything.')
 
-        print ("       self._plotsToWrite                       = ",       self._plotsToWrite                          ) ### mcortino
+
+        print ("       self._plotsToWrite                       = ",       self._plotsToWrite                          )
         print ("       self._silentMode                         = ",       self._silentMode                            )
         print ("       self._scaleToPlot                        = ",       self._scaleToPlot                           )
         print ("       self._minLogC                            = ",       self._minLogC                               )
@@ -692,7 +693,7 @@ class PlotFactory:
                         nuisanceHistos[ivar][nuisanceName] = histoVar
                       else :
                         # if you had self._skipMissingNuisance set to true, put the variation the same as the nominal
-                        self._registerSkippedNuisance(cutName, variableName, sampleName, nuisanceName) ### mcortino
+                        self._registerSkippedNuisance(cutName, variableName, sampleName, nuisanceName)
                         histoVar = histo.Clone(shapeNameVar.replace('/', '__'))
                         nuisanceHistos[ivar][nuisanceName] = histoVar
 
@@ -2981,7 +2982,7 @@ class PlotFactory:
       if type(line) == int:
         return line
 
-    ### mcortino
+
     def _registerSkippedNuisance(self, cutName, variableName, sampleName, nuisanceName):
       skipped = (self._skippedNuisances
                 .setdefault(cutName, {})
@@ -2990,7 +2991,7 @@ class PlotFactory:
       if nuisanceName not in skipped:   # same (sample, nuisance) is hit once per alternative signal card
           skipped.append(nuisanceName)
 
-    ### mcortino
+
     def writeSkippedNuisances(self):
         os.makedirs(self._outputDirPlots, exist_ok=True)
         with open(self._outputDirPlots + "/skippedNuisances.json", "w") as f:
@@ -3240,8 +3241,8 @@ if __name__ == '__main__':
                            opt.plotFancy,
                            opt.NoPreliminary,
                            opt.RemoveAllMC,
-                           opt.onlyPlot, ### mcortino
-                           opt.ratioHalfWindow ### mcortino
+                           opt.onlyPlot,
+                           opt.ratioHalfWindow
                            )
 
 
