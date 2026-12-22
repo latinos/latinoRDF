@@ -317,6 +317,7 @@ class DatacardFactory:
               card.write('bin         %s' % tagNameToAppearInDatacard+'\n')
               if len(data) == 0:
                 # self._logger.warning( 'no data, no fun! ')
+                print ( 'no data, no fun! ')
                 #raise RuntimeError('No Data found!')
                 yieldsData['data'] = 0
 

@@ -469,7 +469,9 @@ class PlotFactory:
                 histo = fileIn[sampleName].Get(shapeName)
               else:
                 histo = fileIn.Get(shapeName)
-              if not histo: continue
+              if not histo:
+                print ('Histogram ' + shapeName + ' not found in the input file')
+                continue
               if not self._silentMode:
                 print (' --> ', histo)
                 print ('new_histo_' + sampleName + '_' + cutName + '_' + variableName)
@@ -563,7 +565,7 @@ class PlotFactory:
                   histos[sampleName].SetFillColorAlpha(self._getColor(plotdef['color']), 0.60)
                   histos[sampleName].SetLineColor(self._getColor(plotdef['color']))
                   if 'fill' in plotdef:
-                    histos[sampleName].SetFillStype(plotdef['fill'])
+                    histos[sampleName].SetFillStyle(plotdef['fill'])
                   #else:
                   #  histos[sampleName].SetFillStyle(3001)
                 else :
@@ -2085,7 +2087,7 @@ class PlotFactory:
                           for ihisto in range(thsSignal.GetNhists()):
                              hentry = thsSignal.GetHists().At(ihisto)
 
-                             histo = ROOT.TH1F('h_weigth_X_' +  cutName + '_' + variableName + '_' + (()).GetName() + '_slice_'+ str(sliceX), "-", nbinY, 0, nbinY)
+                             histo = ROOT.TH1F('h_weigth_X_' +  cutName + '_' + variableName + '_' + hentry.GetName() + '_slice_'+ str(sliceX), "-", nbinY, 0, nbinY)
                              histo = self.FixBins (histo, tgrData_vx, tgrData_evx)
 
                              histo.SetFillColor( hentry.GetFillColor())
