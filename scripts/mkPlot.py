@@ -2037,7 +2037,7 @@ class PlotFactory:
                       integral_sig = 0.
 
                       if len(groupPlot.keys()) == 0:
-                        for ibin in range( thsSignal.GetStack().Last().GetNbinsX() ) :
+                        for ibin in range( nbinY ) :
 
                           if self._invertXY :
                             integral_sig += thsSignal.GetStack().Last().GetBinContent(ibin*nbinX +1 + sliceX)
@@ -2045,7 +2045,7 @@ class PlotFactory:
                             integral_sig += thsSignal.GetStack().Last().GetBinContent(ibin+1 + sliceX * nbinY)
 
                       else :
-                        for ibin in range( thsSignal_grouped.GetStack().Last().GetNbinsX() ) :
+                        for ibin in range( nbinY ) :
 
                           if self._invertXY :
                             integral_sig += thsSignal_grouped.GetStack().Last().GetBinContent(ibin*nbinX +1 + sliceX)
