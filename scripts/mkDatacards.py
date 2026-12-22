@@ -732,8 +732,8 @@ class DatacardFactory:
                              'looked for histo_%s%s%s / histo_%s%s%s. Use --skipMissingNuisance to skip them.'
                              % (suffixIn, sampleName, cutName, variableName,
                                 sampleName, suffixIn, TAG_UP, sampleName, suffixIn, TAG_DOWN))
+        scaleFactor = 1.
         if 'scaleSampleForDatacard' in structure[sampleName]:
-          scaleFactor = 1.
           if type(structure[sampleName]['scaleSampleForDatacard']) is dict:
             try:
               scaleFactor = structure[sampleName]['scaleSampleForDatacard'][cutName]
@@ -745,7 +745,8 @@ class DatacardFactory:
           histoDown.Scale(scaleFactor)
 
         if symmetrize:
-          histoNom = self._getHisto(cutName, variableName, sampleName)
+          histoNom = self._getHisto(cutName, variableName, sampleName).Clone('histoNom')
+          histoNom.Scale(scaleFactor)
           histoDiff = histoUp.Clone('histoDiff')
           histoDiff.Add(histoDown, -1.)
           histoDiff.Scale(0.5)
