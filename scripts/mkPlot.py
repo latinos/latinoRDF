@@ -641,6 +641,10 @@ class PlotFactory:
                   if 'cuts' in nuisance and cutName not in nuisance['cuts']:
                     continue
 
+                  # in case of a nuisance defined only for specific cut:sample --> skip if not in the correct list
+                  if 'cuts_samples' in nuisance and sampleName in nuisance['cuts_samples'] and cutName not in nuisance['cuts_samples'][sampleName]:
+                    continue
+
                   if 'name' in nuisance:
                     shapeNameVars = tuple(cutName+"/"+variableName+'/histo_' + sampleName+"_"+nuisance['name']+var for var in (TAG_UP, TAG_DOWN))
                   else:
