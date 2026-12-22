@@ -447,7 +447,7 @@ class DatacardFactory:
                     else:
                       # apply only to selected samples
                       for sampleName in processes:
-                        if sampleName in nuisance['samples']:
+                        if sampleName in nuisance['samples'] and not ('cuts_samples' in nuisance and sampleName in nuisance['cuts_samples'] and cutName not in nuisance['cuts_samples'][sampleName]):
                           # in this case nuisance['samples'] is a dict mapping sample name to nuisance values in string
                           card.write(('%s' % nuisance['samples'][sampleName]).ljust(columndef))
                         else:
