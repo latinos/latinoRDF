@@ -3210,6 +3210,9 @@ if __name__ == '__main__':
 
 
     factory = PlotFactory()
+
+    factory._fileFormats = opt.fileFormats.split(',')
+
     factory.setValues(inputFile, opt.outputDirPlots, variables, cuts, samples, nuisances, opt.lumi, plot, groupPlot, legend)
     # factory.setConditions (opt.silentMode)
     factory.setConditions (
@@ -3240,8 +3243,6 @@ if __name__ == '__main__':
                            opt.onlyPlot, ### mcortino
                            opt.ratioHalfWindow ### mcortino
                            )
-      
-
 
 
     print ("\n\n")
