@@ -1806,17 +1806,32 @@ class PlotFactory:
             # only IF we have the difference and not the ratio --> _showRelativeRatio
             #
 
-            if self._plotFancy and not self._showRelativeRatio:
+            # no data - bkg plot if the data are fully blinded
+            if self._plotFancy and not self._showRelativeRatio and not ('blind' in variable and cutName in variable['blind'] and variable['blind'][cutName] == "full"):
               print ("- draw with difference Fancy")
 
-              #blind data
-              if 'blind' in variable:
+              # blind data
+              # same blinded bins as for the data histogram above: (min, max) or list of bin indexes
+              if 'blind' in variable and cutName in variable['blind']:
 
                 blind_range = variable['blind'][cutName]
-                b0 = histos[sampleName].FindBin(blind_range[0])
-                b1 = histos[sampleName].FindBin(blind_range[1])
-                for ip in range(tgrDataMinusMC.GetN(), tgrDataMinusMC.GetN()-(b1-b0+1),-1):
-                  tgrDataMinusMC.RemovePoint(ip)
+                # b0 = histos[sampleName].FindBin(blind_range[0])
+                # b1 = histos[sampleName].FindBin(blind_range[1])
+                # for ip in range(tgrDataMinusMC.GetN(), tgrDataMinusMC.GetN()-(b1-b0+1),-1):
+                #   tgrDataMinusMC.RemovePoint(ip)
+
+                blind_bins = []
+                if type(blind_range) in [list,tuple] and len(blind_range)==2:
+                  b0 = thsBackground.GetStack().Last().FindBin(blind_range[0])
+                  b1 = thsBackground.GetStack().Last().FindBin(blind_range[1])
+                  blind_bins = list(range(b0, b1+1))
+                elif type(blind_range) in [list,tuple] and len(blind_range)>2:
+                  blind_bins = list(blind_range)
+                # point index = bin - 1. Remove from the last one, so that the indexes of the previous points do not change
+                nPoints = tgrDataMinusMC.GetN()
+                for iBin in sorted(blind_bins, reverse=True):
+                  if iBin >= 1 and iBin <= nPoints:
+                    tgrDataMinusMC.RemovePoint(iBin-1)
 
               canvasDifferenceNameTemplate = 'cdifference_' + cutName + "_" + variableName + "_Fancy"
 
