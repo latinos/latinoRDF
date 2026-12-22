@@ -159,9 +159,17 @@ class DatacardFactory:
         background_ids = {}
 
         # divide the list of samples among signal, background and data
+
         isig = 0
         ibkg = 1
         for sampleName in self._samples:
+          #
+          # only the samples/subsamples in structure.py
+          # if not in structure.py then skip
+          #
+          if sampleName not in self._structure:
+            print ("Sample ", sampleName, " not in structure, not used in the datacard")
+            continue
           if self._structure[sampleName]['isSignal'] != 0:
             signal_ids[sampleName] = isig
             isig -= 1
